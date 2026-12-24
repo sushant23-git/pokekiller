@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#070406" />
   <title>POKEKILLER — First-Person WebGPU Arena Shooter</title>
   <meta name="description" content="POKEKILLER is a fast, gritty first-person WebGPU arena shooter featuring full-color 3D models of Charizard, Lucario, Blastoise, and Venusaur across five interconnected biomes." />
   <link rel="stylesheet" href="./css/style.css" />
@@ -34,8 +37,9 @@
         <div id="hud-biome-code" class="biome-sub">POKEKILLER · ARENA 01</div>
         <div class="dex-btn-row">
           <span class="mini-pill">TARGETS <b id="hud-dex">0/4</b></span>
-          <span class="mini-pill">[P] DOSSIER</span>
-          <span class="mini-pill">[M] <span id="hud-audio">SFX</span></span>
+          <button type="button" class="mini-pill hud-btn" id="pill-dex">[P] DOSSIER</button>
+          <button type="button" class="mini-pill hud-btn" id="pill-mute">[M] <span id="hud-audio">SFX</span></button>
+          <button type="button" class="mini-pill hud-btn mobile-only" id="t-pause">II PAUSE</button>
         </div>
       </div>
     </div>
@@ -146,6 +150,33 @@
         <div class="w-slot" data-slot="2"><em>3</em><span>CRYO</span></div>
         <div class="w-slot" data-slot="3"><em>4</em><span>PYRO</span></div>
       </div>
+    </div>
+
+    <!-- Smartphone Touch Controls (ONLY visible on touch/mobile devices via body.is-mobile!) -->
+    <div id="touch-ui">
+      <div id="touch-joy-zone">
+        <div id="touch-joy-base">
+          <div id="touch-joy-knob"></div>
+        </div>
+      </div>
+      <div id="touch-look-zone"></div>
+
+      <div class="touch-actions">
+        <button type="button" id="t-use" class="t-btn t-use hidden">USE</button>
+        <button type="button" id="t-nova" class="t-btn t-nova">NOVA</button>
+        <button type="button" id="t-reload" class="t-btn t-sm">RLD</button>
+        <button type="button" id="t-dash" class="t-btn t-sm">DASH</button>
+        <button type="button" id="t-jump" class="t-btn t-sm">JUMP</button>
+        <button type="button" id="t-ads" class="t-btn t-ads">ADS</button>
+        <button type="button" id="t-orb" class="t-btn t-orb">ORB</button>
+        <button type="button" id="t-fire" class="t-btn t-fire">FIRE</button>
+      </div>
+    </div>
+
+    <!-- Subtle dismissible portrait rotate tip on smartphones -->
+    <div id="rotate-hint">
+      <span>Rotate phone sideways for full FPS view</span>
+      <button type="button" id="rotate-dismiss">OK</button>
     </div>
   </div>
 

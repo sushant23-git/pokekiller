@@ -15,6 +15,7 @@ import { ProjectileManager } from './gameplay/projectiles.js';
 import { ProgressionManager } from './gameplay/progression.js';
 import { AudioEngine } from './audio/audioEngine.js';
 import { HUDController } from './ui/hud.js';
+import { TouchControls } from './ui/touchControls.js';
 import { m4LookAt, m4Mul, m4Perspective, m4Create, clamp, v3Dist, v3Norm } from './core/math.js';
 
 const $ = (s) => document.querySelector(s);
@@ -30,6 +31,42 @@ class Game {
     this.prog = new ProgressionManager();
     this.audio = new AudioEngine();
     this.hud = new HUDController();
+    this.touch = new TouchControls({
+      onFireStart: () => {
+        if (this.mode !== 'playing') return;
+        this.audio.unlock();
+        this.mouseDown = true;
+        this.weapons.queueFire();
+        this._handlePlayerFire();
+      },
+      onFireEnd: () => { this.mouseDown = false; },
+      onOrb: () => {
+        if (this.mode !== 'playing') return;
+        const res = this.weapons.throwQuickBall(this.player, this.projectiles, this.particles, this.audio);
+        if (res?.fired) this.prog.shots++;
+        else if (res?.emptyBall) this.hud.toast('OUT OF ORBS — TAP [B] OR CRATE', 'warn');
+      },
+      onAdsToggle: (ads) => { this.rmbDown = ads; },
+      onJump: () => { if (this.mode === 'playing') this.player.requestJump(); },
+      onDash: () => { if (this.mode === 'playing') this.player.requestDash(); },
+      onReload: () => { if (this.mode === 'playing') this.weapons.startReload(this.audio); },
+      onNova: () => {
+        if (this.mode !== 'playing') return;
+        const res = this.weapons.useNova(this.player, this.creatures, this.particles, this.audio);
+        if (res?.used) {
+          this.hud.triggerNovaFlash();
+          this.hud.toast(`NOVA BLAST! ${res.affected} STUNNED`, 'shiny');
+        }
+      },
+      onUse: () => { if (this.mode === 'playing' && this.nearSupply) this._useSupplyStation(this.nearSupply); },
+      onPause: () => {
+        if (this.mode === 'playing') this._pause();
+        else if (this.mode === 'paused') this._resume();
+      },
+      onLook: (dx, dy) => {
+        if (this.mode === 'playing') this.player.onMouseMove(dx, dy, 0.0032);
+      },
+    });
 
     this.world = null;
     this.mapId = 'killzone'; // 'killzone' | 'jaegerdark'
@@ -170,7 +207,8 @@ class Game {
 
     window.addEventListener('pointerdown', (e) => {
       if (this.mode !== 'playing') return;
-      if (e.target.closest('button, input, .overlay')) return;
+      if (e.pointerType === 'touch') return; // Handled cleanly by TouchControls on smartphones!
+      if (e.target.closest('button, input, .overlay, .w-slot, .ball-chip, #touch-ui')) return;
       this.audio.unlock();
       if (!this.pointerLocked) {
         try {
@@ -215,6 +253,35 @@ class Game {
       if (!this.pointerLocked && this.mode === 'playing') {
         // Don't forcibly break flow on headless browsers that reject pointer lock; allow Esc pause!
       }
+    });
+
+    // Make HUD weapon slots, ball chips, and top pills tappable/clickable on mobile & desktop!
+    document.querySelectorAll('.w-slot').forEach((el) => {
+      const pick = (e) => {
+        e.stopPropagation();
+        if (this.mode !== 'playing') return;
+        this.weapons.selectWeapon(Number(el.dataset.slot));
+      };
+      el.addEventListener('click', pick);
+      el.addEventListener('touchstart', (e) => { e.preventDefault(); pick(e); }, { passive: false });
+    });
+    document.querySelectorAll('.ball-chip').forEach((el) => {
+      const pick = (e) => {
+        e.stopPropagation();
+        if (this.mode !== 'playing') return;
+        this.weapons.selectBall(el.dataset.ball);
+        this.hud.toast(`ORB: ${el.dataset.ball.toUpperCase()}`);
+      };
+      el.addEventListener('click', pick);
+      el.addEventListener('touchstart', (e) => { e.preventDefault(); pick(e); }, { passive: false });
+    });
+    $('#pill-dex')?.addEventListener('click', () => {
+      if (this.mode === 'dex') this._closeDex();
+      else this._openDex();
+    });
+    $('#pill-mute')?.addEventListener('click', () => {
+      this.audio.setMute(!this.audio.muted);
+      this.hud.toast(this.audio.muted ? 'AUDIO MUTED' : 'AUDIO ACTIVE');
     });
 
     // UI Buttons
@@ -263,6 +330,7 @@ class Game {
 
   _pause() {
     this.mode = 'paused';
+    this.touch.resetState();
     document.exitPointerLock?.();
     this.hud.showPause(true);
   }
@@ -475,16 +543,20 @@ class Game {
 
     if (this.mode !== 'playing') return;
 
-    // Input vector
+    // Input vector (combines desktop keyboard AND mobile analog joystick seamlessly!)
     const input = {
       forward: this.keys.has('KeyW'),
       back: this.keys.has('KeyS'),
       left: this.keys.has('KeyA'),
       right: this.keys.has('KeyD'),
-      sprint: this.keys.has('ShiftLeft') || this.keys.has('ShiftRight'),
+      sprint: this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || this.touch.sprinting,
       crouch: this.keys.has('KeyC') || this.keys.has('ControlLeft'),
       ads: this.rmbDown,
     };
+    if (this.touch.enabled && (Math.abs(this.touch.moveX) > 0.04 || Math.abs(this.touch.moveZ) > 0.04)) {
+      input.x = this.touch.moveX;
+      input.z = this.touch.moveZ;
+    }
     // Optional arrow-key look fallback (handy on trackpads or when pointer lock is unavailable)
     const turnSpd = 2.1;
     if (this.keys.has('ArrowLeft')) this.player.yaw += turnSpd * dt;
@@ -599,13 +671,19 @@ class Game {
       }
     }
 
-    // Weather particles around player
+    // Weather particles around player (lighter density on mobile GPUs for silky 60 FPS)
     const env = this.mapId === 'jaegerdark' ? JAEGERDARK_ENV : blendEnv(this.player.pos[0], this.player.pos[2], this.time);
-    this.particles.update(dt, this.player.pos, env.weather);
+    const weather = this.touch.enabled
+      ? { ...env.weather, rate: Math.max(4, Math.floor((env.weather?.rate ?? 16) * 0.45)) }
+      : env.weather;
+    this.particles.update(dt, this.player.pos, weather);
+    this.touch.setNovaReady(this.player.energy >= 99.5);
+    this.touch.setUseVisible(Boolean(this.nearSupply));
 
     // Player defeated?
     if (this.player.hp <= 0) {
       this.mode = 'gameover';
+      this.touch.resetState();
       document.exitPointerLock?.();
       this.hud.updateGameOver(this.prog);
       this.hud.showHUD(false);

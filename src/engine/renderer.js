@@ -394,7 +394,8 @@ export class WebGPURenderer {
   }
 
   resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const isMobile = (window.matchMedia?.('(pointer: coarse)')?.matches || (navigator.maxTouchPoints > 0 && window.innerWidth <= 1024));
+    const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.0 : 1.5);
     const w = Math.max(320, Math.floor(window.innerWidth * dpr));
     const h = Math.max(200, Math.floor(window.innerHeight * dpr));
     if (this.canvas.width === w && this.canvas.height === h && this.hdrTex) return;
