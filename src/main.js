@@ -4,6 +4,7 @@ import { WebGPURenderer } from './engine/renderer.js';
 import { ParticleSystem } from './engine/particles.js';
 import { BIOMES, getBiomeAt, blendEnv } from './world/biomes.js';
 import { buildWorld, updateWorldDynamic } from './world/levelBuilder.js';
+import { buildJaegerDarkWorld, updateJaegerDarkDynamic, getJaegerDarkBiomeAt, JAEGERDARK_ENV, JAEGERDARK_BIOMES } from './world/jaegerdarkBuilder.js';
 import { SPECIES, TYPE_COLORS } from './creatures/species.js';
 import { registerCreatureMeshes, renderCreature } from './creatures/meshFactory.js';
 import { createCreature, updateCreature } from './creatures/creatureAI.js';
@@ -31,6 +32,7 @@ class Game {
     this.hud = new HUDController();
 
     this.world = null;
+    this.mapId = 'killzone'; // 'killzone' | 'jaegerdark'
     this.creatures = [];
     this.keys = new Set();
     this.mouseDown = false;
@@ -59,8 +61,7 @@ class Game {
     }
 
     registerCreatureMeshes(this.renderer);
-    this.world = buildWorld(this.renderer);
-    this._seedShowcaseCreatures();
+    this._loadMap('killzone');
     this._bindEvents();
     this._exposeDebug();
 
@@ -79,8 +80,36 @@ class Game {
     ];
   }
 
+  _loadMap(mapId) {
+    this.mapId = mapId === 'jaegerdark' ? 'jaegerdark' : 'killzone';
+    if (this.mapId === 'jaegerdark') {
+      this.world = buildJaegerDarkWorld(this.renderer);
+      this.currentBiome = JAEGERDARK_BIOMES[0];
+      this.creatures = [
+        createCreature('charizard', [0, 0, -24], { waveScale: 1 }),
+        createCreature('lucario',   [-6.5, 0, -6], { waveScale: 1 }),
+        createCreature('blastoise', [6.5, 0, -5], { waveScale: 1 }),
+        createCreature('venusaur',  [-2, 0, 8], { waveScale: 1 }),
+      ];
+    } else {
+      this.world = buildWorld(this.renderer);
+      this.currentBiome = BIOMES[0];
+      this._seedShowcaseCreatures();
+    }
+    document.querySelectorAll('.map-card').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.map === this.mapId);
+    });
+  }
+
   _bindEvents() {
     window.addEventListener('resize', () => this.renderer.resize());
+
+    document.querySelectorAll('.map-card').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (this.mapId === btn.dataset.map) return;
+        this._loadMap(btn.dataset.map);
+      });
+    });
 
     window.addEventListener('keydown', (e) => {
       if (e.target.tagName === 'INPUT') return;
@@ -245,7 +274,8 @@ class Game {
 
   startGame() {
     this.audio.unlock();
-    this.player.reset([0, 0, 14], 0);
+    const spawnPos = this.mapId === 'jaegerdark' ? [0, 0, 19] : [0, 0, 14];
+    this.player.reset(spawnPos, 0);
     this.weapons.reset();
     this.projectiles.clear();
     this.particles.clear();
@@ -272,7 +302,9 @@ class Game {
 
   _launchWave(waveNum) {
     const cfg = this.prog.startWave(waveNum);
-    const biome = BIOMES[cfg.biome];
+    const biome = this.mapId === 'jaegerdark'
+      ? JAEGERDARK_BIOMES[cfg.biome % JAEGERDARK_BIOMES.length]
+      : BIOMES[cfg.biome];
     this.hud.showBanner(`ROUND ${String(waveNum).padStart(2, '0')} // ${biome.name}`, cfg.title, 3.0);
     if (cfg.boss) {
       this.audio.playBossIntro();
@@ -428,13 +460,15 @@ class Game {
     this.fps = this.fpsSmooth;
 
     if (this.mode === 'start') {
-      // Sweeping cinematic live camera around the Central Containment Lab
+      // Sweeping cinematic live camera around the selected map
       this.orbitAngle += dt * 0.14;
       for (const c of this.creatures) {
         c.animTime += dt;
       }
-      const camPos = [Math.sin(this.orbitAngle) * 18, 5.2 + Math.sin(this.orbitAngle * 1.7) * 0.9, Math.cos(this.orbitAngle) * 18];
-      const env = blendEnv(0, 0, this.time);
+      const r = this.mapId === 'jaegerdark' ? 24 : 18;
+      const h = this.mapId === 'jaegerdark' ? 9.5 : 5.2;
+      const camPos = [Math.sin(this.orbitAngle) * r, h + Math.sin(this.orbitAngle * 1.7) * 0.9, Math.cos(this.orbitAngle) * r];
+      const env = this.mapId === 'jaegerdark' ? JAEGERDARK_ENV : blendEnv(0, 0, this.time);
       this.particles.update(dt, camPos, env.weather);
       return;
     }
@@ -462,7 +496,9 @@ class Game {
     const gdt = dt * hitStopScale;
 
     this.player.update(dt, input, this.world, this.audio);
-    this.currentBiome = getBiomeAt(this.player.pos[0], this.player.pos[2]);
+    this.currentBiome = this.mapId === 'jaegerdark'
+      ? getJaegerDarkBiomeAt(this.player.pos[0], this.player.pos[2])
+      : getBiomeAt(this.player.pos[0], this.player.pos[2]);
     this.weapons.update(dt, this.player, this.creatures);
     this.prog.updateCombo(dt);
 
@@ -564,7 +600,7 @@ class Game {
     }
 
     // Weather particles around player
-    const env = blendEnv(this.player.pos[0], this.player.pos[2], this.time);
+    const env = this.mapId === 'jaegerdark' ? JAEGERDARK_ENV : blendEnv(this.player.pos[0], this.player.pos[2], this.time);
     this.particles.update(dt, this.player.pos, env.weather);
 
     // Player defeated?
@@ -583,20 +619,26 @@ class Game {
 
     let camera, env, postFx;
     if (this.mode === 'start') {
-      const camPos = [Math.sin(this.orbitAngle) * 18, 5.2 + Math.sin(this.orbitAngle * 1.7) * 0.9, Math.cos(this.orbitAngle) * 18];
-      const view = m4LookAt(camPos, [0, 2.2, -2], [0, 1, 0]);
+      const r = this.mapId === 'jaegerdark' ? 24 : 18;
+      const h = this.mapId === 'jaegerdark' ? 9.5 : 5.2;
+      const camPos = [Math.sin(this.orbitAngle) * r, h + Math.sin(this.orbitAngle * 1.7) * 0.9, Math.cos(this.orbitAngle) * r];
+      const view = m4LookAt(camPos, this.mapId === 'jaegerdark' ? [0, 3.0, -8] : [0, 2.2, -2], [0, 1, 0]);
       const proj = m4Perspective(62 * Math.PI / 180, aspect, 0.15, 280);
       camera = { pos: camPos, view, proj };
-      env = blendEnv(0, 0, this.time);
+      env = this.mapId === 'jaegerdark' ? JAEGERDARK_ENV : blendEnv(0, 0, this.time);
       postFx = { damage: 0, hit: 0, capture: 0, speed: 0 };
     } else {
       camera = this.player.getCamera(aspect);
-      env = blendEnv(camera.pos[0], camera.pos[2], this.time);
+      env = this.mapId === 'jaegerdark' ? JAEGERDARK_ENV : blendEnv(camera.pos[0], camera.pos[2], this.time);
       postFx = this.player.getPostFx();
     }
 
     this.renderer.beginFrame();
-    updateWorldDynamic(this.renderer, this.world, this.time, camera.pos);
+    if (this.mapId === 'jaegerdark') {
+      updateJaegerDarkDynamic(this.renderer, this.world, this.time, camera.pos);
+    } else {
+      updateWorldDynamic(this.renderer, this.world, this.time, camera.pos);
+    }
 
     for (const c of this.creatures) {
       renderCreature(this.renderer, c, this.time);

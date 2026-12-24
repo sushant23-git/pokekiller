@@ -101,8 +101,8 @@ export class WebGPURenderer {
     // Build all GPU pipelines
     this._buildPipelines();
 
-    // Dynamic uniform buffer pool for textured GLB Pokémon models (256-byte aligned slots, up to 256 draws/frame)
-    this.maxModelSlots = 256;
+    // Dynamic uniform buffer pool for textured GLB Pokémon models & textured city geometry (256-byte aligned slots, up to 512 draws/frame)
+    this.maxModelSlots = 512;
     this.modelStride = 256;
     this.modelStage = new Float32Array((this.maxModelSlots * this.modelStride) / 4);
     this.modelUBO = this.device.createBuffer({
