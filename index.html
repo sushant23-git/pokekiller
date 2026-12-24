@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>POKEKILLER — First-Person WebGPU Arena Shooter</title>
+  <meta name="description" content="POKEKILLER is a fast, gritty first-person WebGPU arena shooter featuring full-color 3D models of Charizard, Lucario, Blastoise, and Venusaur across five interconnected biomes." />
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <canvas id="gpu"></canvas>
+
+  <!-- Floating world-to-screen HP bars, damage pops & catch prompts -->
+  <div id="world-layer"></div>
+
+  <!-- Screen edge tactical FX overlays -->
+  <div id="vignette"></div>
+  <div id="dmg-vignette"></div>
+  <div id="capture-flash"></div>
+  <div id="nova-flash"></div>
+
+  <!-- Active Gameplay HUD -->
+  <div id="hud" class="hidden">
+    <!-- Top Left: Hunter Cam + Sector + Tactical Radar -->
+    <div class="hud-tl">
+      <div class="radar-wrap">
+        <canvas id="radar" width="144" height="144"></canvas>
+        <div class="radar-ring"></div>
+        <span class="radar-n">N</span>
+      </div>
+      <div class="sector-meta">
+        <div class="rec-line"><span class="rec-dot"></span>HUNTER CAM // LIVE <span id="hud-fps">-- FPS</span></div>
+        <div id="hud-biome" class="biome-name">KILLZONE ALPHA</div>
+        <div id="hud-biome-code" class="biome-sub">POKEKILLER · ARENA 01</div>
+        <div class="dex-btn-row">
+          <span class="mini-pill">TARGETS <b id="hud-dex">0/4</b></span>
+          <span class="mini-pill">[P] DOSSIER</span>
+          <span class="mini-pill">[M] <span id="hud-audio">SFX</span></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top Center: Boss Bar & Event Banner -->
+    <div class="hud-tc">
+      <div id="boss-bar" class="hidden">
+        <div class="boss-head">
+          <span id="boss-tier">APEX TARGET</span>
+          <strong id="boss-name">CHARIZARD</strong>
+          <span id="boss-hp-txt">100%</span>
+        </div>
+        <div class="boss-track"><div id="boss-fill"></div><div id="boss-lag"></div></div>
+        <div id="boss-sub" class="boss-sub">EXPLOIT: ELECTRIC · WATER · ROCK</div>
+      </div>
+      <div id="banner" class="hidden">
+        <div id="banner-kicker">ROUND 01</div>
+        <div id="banner-title">FIRST BLOOD</div>
+      </div>
+      <div id="shiny-alert" class="hidden">
+        <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/></svg>
+        <span id="shiny-text">RARE SHINY BOUNTY SPOTTED</span>
+      </div>
+    </div>
+
+    <!-- Top Right: Round, Targets, Score, Streak -->
+    <div class="hud-tr">
+      <div class="wave-block">
+        <div class="wave-label">ROUND <b id="hud-wave">01</b></div>
+        <div class="threats-label"><span id="hud-remaining">0</span> TARGETS LEFT</div>
+      </div>
+      <div class="score-block">
+        <div id="hud-score">000000</div>
+        <div id="combo-wrap" class="hidden">
+          <span id="hud-combo">x1.0</span>
+          <div class="combo-track"><i id="combo-fill"></i></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Crosshair & Hitmarkers -->
+    <div id="crosshair">
+      <i class="ch-t"></i><i class="ch-r"></i><i class="ch-b"></i><i class="ch-l"></i>
+      <b class="ch-dot"></b>
+      <div id="hitmarker"></div>
+      <div id="ch-status"></div>
+    </div>
+
+    <!-- Center-Bottom Event Toast -->
+    <div id="toast-stack"></div>
+
+    <!-- Supply Interaction Prompt -->
+    <div id="interact-prompt" class="hidden">[E] AMMO CRATE — RELOAD · ARMOR · ORBS</div>
+
+    <!-- Bottom Left: Armor, HP, Dash, Ultimate -->
+    <div class="hud-bl">
+      <div id="nova-badge" class="nova-badge">
+        <svg viewBox="0 0 48 48" class="nova-svg">
+          <circle cx="24" cy="24" r="20" class="nova-bg" />
+          <circle cx="24" cy="24" r="20" class="nova-fg" id="nova-ring" stroke-dasharray="125.6" stroke-dashoffset="125.6" />
+        </svg>
+        <div class="nova-inner">
+          <b>Q</b>
+          <span id="nova-pct">0%</span>
+        </div>
+      </div>
+      <div class="vitals-stack">
+        <div class="bar-row shield-row">
+          <span>ARMOR</span>
+          <div class="bar"><i id="shield-fill"></i></div>
+          <b id="shield-val">60</b>
+        </div>
+        <div class="bar-row hp-row">
+          <span>HP</span>
+          <div class="bar"><i id="hp-fill"></i></div>
+          <b id="hp-val">100</b>
+        </div>
+        <div class="bar-row stam-row">
+          <span>DASH</span>
+          <div class="bar thin"><i id="stam-fill"></i></div>
+          <b id="stam-tag">READY</b>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Right: Weapon Loadout, Ammo, Trap Orbs -->
+    <div class="hud-br">
+      <div class="weapon-readout">
+        <div class="weapon-meta">
+          <span id="hud-w-type" class="type-chip">CAPTURE</span>
+          <span id="hud-w-name">MK-IX TRAP CANNON</span>
+        </div>
+        <div class="ammo-line">
+          <strong id="hud-ammo">12</strong>
+          <span id="hud-reserve">/ 36</span>
+          <small id="hud-reload-tag" class="hidden">RELOADING</small>
+        </div>
+        <div class="ball-bar" id="ball-bar">
+          <div class="ball-chip" data-ball="standard"><i></i><span>STD</span><b id="b-standard">18</b></div>
+          <div class="ball-chip" data-ball="great"><i></i><span>GRT</span><b id="b-great">6</b></div>
+          <div class="ball-chip" data-ball="ultra"><i></i><span>ULT</span><b id="b-ultra">2</b></div>
+          <div class="ball-chip" data-ball="master"><i></i><span>MST</span><b id="b-master">1</b></div>
+        </div>
+      </div>
+      <div class="slot-strip">
+        <div class="w-slot active" data-slot="0"><em>1</em><span>ORB</span></div>
+        <div class="w-slot" data-slot="1"><em>2</em><span>VOLT</span></div>
+        <div class="w-slot" data-slot="2"><em>3</em><span>CRYO</span></div>
+        <div class="w-slot" data-slot="3"><em>4</em><span>PYRO</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- START SCREEN (Live 3D WebGPU Background!) -->
+  <div id="start-screen" class="overlay">
+    <div class="start-panel">
+      <div class="kicker">NO MERCY // FULL-THROTTLE WEBGPU FPS</div>
+      <h1>POKE<br/><em>KILLER.</em></h1>
+      <p class="lead">
+        Drop into five hostile hunting grounds packed with full-color 3D Charizard, Lucario,
+        Blastoise, and Venusaur. Chain headshots, exploit elemental weaknesses, trigger
+        overkill streaks, or snag weakened bounties with trap orbs before they burn you down.
+      </p>
+      <div class="biome-pills">
+        <span>CHARIZARD #006</span><span>LUCARIO #448</span><span>BLASTOISE #009</span><span>VENUSAUR #003</span>
+      </div>
+      <div class="ctrl-grid">
+        <div><b>WASD</b> Move</div>
+        <div><b>MOUSE</b> Aim · RMB ADS</div>
+        <div><b>LMB</b> Fire / Launch Orb</div>
+        <div><b>1–4 / SCROLL</b> Switch Gun</div>
+        <div><b>G / F</b> Quick Orb Throw</div>
+        <div><b>B</b> Cycle Orb Tier</div>
+        <div><b>Q</b> Nova Blast Ult</div>
+        <div><b>SHIFT / C</b> Sprint / Dash</div>
+        <div><b>R</b> Reload</div>
+        <div><b>E</b> Ammo Crate</div>
+      </div>
+      <div class="cta-row">
+        <button id="btn-play" class="btn-primary">
+          <span>START HUNT</span>
+          <svg viewBox="0 0 24 24" width="18" height="18"><path fill="none" stroke="currentColor" stroke-width="2.5" d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+        <button id="btn-lb" class="btn-ghost">KILL BOARD</button>
+        <button id="btn-dex-start" class="btn-ghost">TARGET DOSSIER</button>
+      </div>
+      <div id="gpu-error" class="gpu-error hidden"></div>
+    </div>
+  </div>
+
+  <!-- PAUSE OVERLAY -->
+  <div id="pause-screen" class="overlay hidden">
+    <div class="modal-panel compact">
+      <div class="kicker">HUNT SUSPENDED</div>
+      <h2>PAUSED</h2>
+      <div class="cta-row column">
+        <button id="btn-resume" class="btn-primary full">RESUME HUNT</button>
+        <button id="btn-dex-pause" class="btn-ghost full">TARGET DOSSIER</button>
+        <button id="btn-restart-pause" class="btn-ghost full">RESTART RUN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROUND CLEAR UPGRADE PICKER -->
+  <div id="upgrade-screen" class="overlay hidden">
+    <div class="modal-panel wide">
+      <div class="kicker">ROUND <span id="upg-wave">01</span> CLEARED // PICK YOUR MOD</div>
+      <h2>LOADOUT DROP</h2>
+      <div id="upgrade-cards" class="upgrade-grid"></div>
+    </div>
+  </div>
+
+  <!-- TARGET DOSSIER -->
+  <div id="dex-screen" class="overlay hidden">
+    <div class="modal-panel wide">
+      <div class="modal-top">
+        <div>
+          <div class="kicker">HIGH-VALUE TARGETS // POKEKILLER</div>
+          <h2>TARGET DOSSIER</h2>
+        </div>
+        <button id="btn-dex-close" class="btn-ghost">CLOSE [ESC]</button>
+      </div>
+      <div id="dex-grid" class="dex-grid"></div>
+    </div>
+  </div>
+
+  <!-- KILL BOARD -->
+  <div id="lb-screen" class="overlay hidden">
+    <div class="modal-panel compact">
+      <div class="modal-top">
+        <div>
+          <div class="kicker">TOP HUNTER RECORDS</div>
+          <h2>KILL BOARD</h2>
+        </div>
+        <button id="btn-lb-close" class="btn-ghost">CLOSE</button>
+      </div>
+      <div id="lb-list" class="lb-list"></div>
+    </div>
+  </div>
+
+  <!-- GAME OVER -->
+  <div id="gameover-screen" class="overlay hidden">
+    <div class="modal-panel wide">
+      <div class="kicker">HUNTER DOWN // BLACK BOX RECOVERED</div>
+      <div class="go-head">
+        <h2>HUNT<br/><em>OVER.</em></h2>
+        <div class="rank-badge">
+          <strong id="go-rank">A</strong>
+          <span id="go-rank-lbl">BOUNTY SLAYER</span>
+        </div>
+      </div>
+      <div class="stats-grid">
+        <div><label>KILL SCORE</label><strong id="go-score">0</strong></div>
+        <div><label>ROUND REACHED</label><strong id="go-wave">1</strong></div>
+        <div><label>CAPTURED</label><strong id="go-caps">0</strong></div>
+        <div><label>ELIMINATED</label><strong id="go-kills">0</strong></div>
+        <div><label>SHINY BOUNTIES</label><strong id="go-shiny">0</strong></div>
+        <div><label>ACCURACY</label><strong id="go-acc">0%</strong></div>
+      </div>
+      <div class="save-row">
+        <input id="go-callsign" type="text" maxlength="12" placeholder="HUNTER TAG" value="HUNTER" />
+        <button id="btn-save-score" class="btn-ghost">POST RECORD</button>
+      </div>
+      <div class="cta-row">
+        <button id="btn-again" class="btn-primary">HUNT AGAIN</button>
+        <button id="btn-lb-end" class="btn-ghost">KILL BOARD</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
