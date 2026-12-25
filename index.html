@@ -157,22 +157,37 @@
 
     <!-- Smartphone Touch Controls (ONLY visible on touch/mobile devices via body.is-mobile!) -->
     <div id="touch-ui">
-      <div id="touch-joy-zone">
-        <div id="touch-joy-base">
-          <div id="touch-joy-knob"></div>
-        </div>
-      </div>
+      <!-- Right-half open camera aim drag zone (sits behind all buttons) -->
       <div id="touch-look-zone"></div>
 
+      <!-- Top-center circular pause/exit button matching gamepad reference -->
+      <button type="button" id="t-pause-top" class="t-top-x" aria-label="Pause">✕</button>
+
+      <!-- LEFT PAD: Concentric circular virtual joystick -->
+      <div id="touch-joy-zone">
+        <div id="touch-joy-base" class="pad-disc">
+          <div class="pad-inner-ring"></div>
+          <div id="touch-joy-knob" class="pad-knob"></div>
+        </div>
+      </div>
+
+      <!-- RIGHT PAD: Matching concentric circular 4-button diamond (JUMP / RLD / DASH / FIRE) -->
       <div class="touch-actions">
-        <button type="button" id="t-use" class="t-btn t-use hidden">USE</button>
-        <button type="button" id="t-nova" class="t-btn t-nova">NOVA</button>
-        <button type="button" id="t-reload" class="t-btn t-sm">RLD</button>
-        <button type="button" id="t-dash" class="t-btn t-sm">DASH</button>
-        <button type="button" id="t-jump" class="t-btn t-sm">JUMP</button>
-        <button type="button" id="t-ads" class="t-btn t-ads">ADS</button>
-        <button type="button" id="t-orb" class="t-btn t-orb">ORB</button>
-        <button type="button" id="t-fire" class="t-btn t-fire">FIRE</button>
+        <div class="pad-disc action-disc">
+          <div class="pad-inner-ring"></div>
+          <button type="button" id="t-jump" class="t-btn t-pad-top">JUMP</button>
+          <button type="button" id="t-reload" class="t-btn t-pad-left">RLD</button>
+          <button type="button" id="t-dash" class="t-btn t-pad-right">DASH</button>
+          <button type="button" id="t-fire" class="t-btn t-pad-bottom">FIRE</button>
+        </div>
+      </div>
+
+      <!-- CENTER BOTTOM: Sleek SELECT/START-style action pills -->
+      <div class="pad-center-pills">
+        <button type="button" id="t-use" class="t-pill t-pill-use hidden">USE</button>
+        <button type="button" id="t-orb" class="t-pill t-pill-orb">ORB</button>
+        <button type="button" id="t-ads" class="t-pill">ADS</button>
+        <button type="button" id="t-nova" class="t-pill t-pill-nova">NOVA</button>
       </div>
     </div>
 

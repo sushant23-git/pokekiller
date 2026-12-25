@@ -123,16 +123,23 @@ export class TouchControls {
         const t = e.changedTouches[0];
         this.joyTouchId = t.identifier;
         const rect = this.joyZone.getBoundingClientRect();
-        this.joyOriginX = t.clientX;
-        this.joyOriginY = t.clientY;
-        if (this.joyBase) {
-          this.joyBase.style.left = `${clamp(t.clientX - rect.left, 44, rect.width - 44)}px`;
-          this.joyBase.style.top = `${clamp(t.clientY - rect.top, 44, rect.height - 44)}px`;
-          this.joyBase.classList.add('active');
+        this.joyOriginX = rect.left + rect.width * 0.5;
+        this.joyOriginY = rect.top + rect.height * 0.5;
+        if (this.joyBase) this.joyBase.classList.add('active');
+        // Immediately respond to where thumb landed inside the circular pad
+        const dx0 = t.clientX - this.joyOriginX;
+        const dy0 = t.clientY - this.joyOriginY;
+        const d0 = Math.hypot(dx0, dy0);
+        const c0 = Math.min(d0, this.joyRadius);
+        const a0 = Math.atan2(dy0, dx0);
+        const kx0 = Math.cos(a0) * c0;
+        const ky0 = Math.sin(a0) * c0;
+        if (this.joyKnob) {
+          this.joyKnob.style.transform = `translate(calc(-50% + ${kx0}px), calc(-50% + ${ky0}px))`;
         }
-        this.moveX = 0;
-        this.moveZ = 0;
-        this.sprinting = false;
+        this.moveX = kx0 / this.joyRadius;
+        this.moveZ = -ky0 / this.joyRadius;
+        this.sprinting = (d0 / this.joyRadius) > 0.82 && this.moveZ > 0.35;
       }, { passive: false });
 
       this.joyZone.addEventListener('touchmove', (e) => {
@@ -262,6 +269,7 @@ export class TouchControls {
     bindTap('#t-nova', () => this.cb?.onNova?.());
     bindTap('#t-use', () => this.cb?.onUse?.());
     bindTap('#t-pause', () => this.cb?.onPause?.());
+    bindTap('#t-pause-top', () => this.cb?.onPause?.());
     bindTap('#t-fs', () => this.toggleFullscreen());
     bindTap('#rotate-dismiss', () => {
       document.querySelector('#rotate-hint')?.classList.add('dismissed');
