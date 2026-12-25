@@ -544,164 +544,236 @@ body.is-mobile .biome-pills { margin-bottom: 12px; }
 body.is-mobile #touch-ui {
   display: block;
   position: fixed; inset: 0;
-  pointer-events: none; z-index: 6;
+  pointer-events: none; z-index: auto;
   touch-action: none;
+}
+
+/* Keep interactive HUD widgets ABOVE touch look/joystick zones so taps ALWAYS register! */
+body.is-mobile .hud-tl,
+body.is-mobile .hud-tr,
+body.is-mobile .hud-bl,
+body.is-mobile .hud-br {
+  z-index: 12;
+}
+body.is-mobile .dex-btn-row {
+  position: relative; z-index: 16;
+  pointer-events: auto;
+  flex-wrap: wrap;
+}
+body.is-mobile .mini-pill {
+  touch-action: manipulation;
+  padding: 5px 8px;
+  font-size: 9px;
 }
 
 #touch-joy-zone {
   position: fixed;
   left: 0; bottom: 0;
-  width: 44vw; height: 64vh;
+  width: 42vw; height: 68vh;
   pointer-events: auto; touch-action: none;
+  z-index: 2;
 }
 #touch-joy-base {
   position: absolute;
-  left: 96px; bottom: 86px;
-  width: 116px; height: 116px;
+  left: 88px; bottom: 88px;
+  width: 112px; height: 112px;
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 31, 61, 0.14), rgba(14, 6, 9, 0.42));
-  border: 2px solid rgba(255, 106, 0, 0.45);
+  background: radial-gradient(circle, rgba(255, 31, 61, 0.14), rgba(14, 6, 9, 0.44));
+  border: 2px solid rgba(255, 106, 0, 0.48);
   box-shadow: inset 0 0 22px rgba(255, 31, 61, 0.18);
-  opacity: 0.62;
+  opacity: 0.65;
   transition: opacity 0.12s;
   pointer-events: none;
 }
 #touch-joy-base.active { opacity: 1; border-color: var(--crimson); }
 #touch-joy-knob {
   position: absolute; left: 50%; top: 50%;
-  width: 48px; height: 48px;
+  width: 46px; height: 46px;
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  background: linear-gradient(145deg, rgba(255, 31, 61, 0.9), rgba(255, 106, 0, 0.85));
-  border: 2px solid rgba(255, 255, 255, 0.65);
+  background: linear-gradient(145deg, rgba(255, 31, 61, 0.92), rgba(255, 106, 0, 0.88));
+  border: 2px solid rgba(255, 255, 255, 0.7);
   box-shadow: 0 0 18px rgba(255, 31, 61, 0.55);
 }
 
 #touch-look-zone {
   position: fixed;
   right: 0; top: 0;
-  width: 56vw; height: 100vh;
+  width: 58vw; height: 100vh;
   pointer-events: auto; touch-action: none;
+  z-index: 1;
 }
 
+/* Ergonomic PUBG/COD-Mobile style right-thumb action arc (zero overlap!) */
 .touch-actions {
   position: fixed;
-  right: max(14px, env(safe-area-inset-right));
-  bottom: max(108px, calc(env(safe-area-inset-bottom) + 96px));
-  width: 215px; height: 210px;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(56px, calc(env(safe-area-inset-bottom) + 52px));
+  width: 240px; height: 250px;
   pointer-events: none;
+  z-index: 14;
 }
 
 .t-btn {
   position: absolute;
   border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.28);
-  background: rgba(18, 7, 10, 0.72);
+  border: 2px solid rgba(255, 255, 255, 0.34);
+  background: rgba(16, 6, 10, 0.78);
   color: #fff;
   font: 700 11px/1 var(--ui);
   letter-spacing: 0.8px;
   pointer-events: auto;
-  touch-action: none;
+  touch-action: manipulation;
   display: grid; place-items: center;
   backdrop-filter: blur(2px);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
 }
-.t-btn.pressed { transform: scale(0.92); background: rgba(255, 31, 61, 0.75); border-color: var(--gold); }
+.t-btn.pressed { transform: scale(0.91); background: rgba(255, 31, 61, 0.82); border-color: var(--gold); }
 
+/* Primary Fire — big right-thumb anchor */
 .t-fire {
-  right: 4px; bottom: 4px;
-  width: 82px; height: 82px;
-  background: radial-gradient(circle at 35% 35%, rgba(255, 55, 70, 0.88), rgba(155, 12, 30, 0.86));
-  border: 2px solid rgba(255, 224, 51, 0.75);
-  font-size: 14px; font-weight: 700;
-  box-shadow: 0 0 24px rgba(255, 31, 61, 0.55);
+  right: 2px; bottom: 8px;
+  width: 84px; height: 84px;
+  background: radial-gradient(circle at 35% 35%, rgba(255, 55, 70, 0.92), rgba(155, 12, 30, 0.9));
+  border: 2.5px solid rgba(255, 224, 51, 0.85);
+  font-size: 15px; font-weight: 700;
+  box-shadow: 0 0 26px rgba(255, 31, 61, 0.62);
 }
-.t-orb {
-  right: 98px; bottom: 12px;
-  width: 54px; height: 54px;
-  border-color: rgba(255, 224, 51, 0.7);
-  color: var(--gold);
-}
-.t-ads {
-  right: 94px; bottom: 78px;
-  width: 50px; height: 50px;
-}
-.t-ads.active { background: rgba(255, 106, 0, 0.8); border-color: var(--gold); }
-.t-jump {
-  right: 14px; bottom: 98px;
-  width: 50px; height: 50px;
-}
-.t-dash {
-  right: 40px; bottom: 156px;
-  width: 46px; height: 46px;
-  border-color: rgba(255, 106, 0, 0.65);
-}
+/* Reload — right next to FIRE, big & impossible to miss! */
 .t-reload {
-  right: 100px; bottom: 142px;
-  width: 46px; height: 46px;
+  right: 98px; bottom: 12px;
+  width: 52px; height: 52px;
+  border-color: rgba(255, 255, 255, 0.5);
+  font-size: 11px;
 }
-.t-nova {
-  right: 158px; bottom: 68px;
+/* Quick Trap Orb — right above Reload */
+.t-orb {
+  right: 98px; bottom: 74px;
+  width: 54px; height: 54px;
+  border-color: rgba(255, 224, 51, 0.8);
+  color: var(--gold);
+  background: rgba(34, 18, 6, 0.82);
+}
+/* Jump — right above Fire */
+.t-jump {
+  right: 16px; bottom: 104px;
+  width: 54px; height: 54px;
+}
+/* Dash — clear diagonal step left of Jump */
+.t-dash {
+  right: 84px; bottom: 138px;
+  width: 48px; height: 48px;
+  border-color: rgba(255, 106, 0, 0.78);
+  color: #ffb070;
+}
+/* ADS Zoom — cleanly stacked above Jump */
+.t-ads {
+  right: 18px; bottom: 168px;
   width: 50px; height: 50px;
-  border-color: rgba(255, 106, 0, 0.45);
+}
+.t-ads.active { background: rgba(255, 106, 0, 0.88); border-color: var(--gold); }
+/* Nova Ultimate — cleanly left of Reload */
+.t-nova {
+  right: 160px; bottom: 18px;
+  width: 50px; height: 50px;
+  border-color: rgba(255, 106, 0, 0.5);
   color: var(--muted);
 }
 .t-nova.ready {
-  background: radial-gradient(circle, rgba(255, 180, 20, 0.9), rgba(255, 31, 61, 0.88));
+  background: radial-gradient(circle, rgba(255, 180, 20, 0.92), rgba(255, 31, 61, 0.9));
   border-color: var(--gold); color: #fff;
-  box-shadow: 0 0 22px rgba(255, 210, 40, 0.85);
+  box-shadow: 0 0 24px rgba(255, 210, 40, 0.9);
 }
+/* Ammo Crate USE button — centered pop-up cleanly above weapon bar when near a crate */
 .t-use {
-  right: 162px; bottom: 128px;
-  width: 50px; height: 50px;
+  position: fixed;
+  left: 50%; transform: translateX(-50%);
+  bottom: max(108px, calc(env(safe-area-inset-bottom) + 104px));
+  right: auto;
+  width: 112px; height: 42px;
+  border-radius: 6px;
   border-color: var(--gold); color: var(--gold);
-  background: rgba(48, 30, 4, 0.88);
+  background: rgba(48, 30, 4, 0.94);
+  font-size: 13px;
 }
 
 /* Mobile-optimized compact HUD layout */
 body.is-mobile .hud-tl { top: max(8px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); gap: 8px; }
-body.is-mobile .radar-wrap { width: 64px; height: 64px; }
-body.is-mobile .biome-name { font-size: 21px; }
+body.is-mobile .radar-wrap { width: 60px; height: 60px; }
+body.is-mobile .biome-name { font-size: 20px; }
 body.is-mobile .biome-sub { font-size: 8px; }
 body.is-mobile .rec-line { font-size: 8px; }
-body.is-mobile .mini-pill { font-size: 8px; padding: 2px 5px; }
 
 body.is-mobile .hud-tr { top: max(8px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); }
-body.is-mobile .wave-label { font-size: 13px; }
-body.is-mobile .wave-label b { font-size: 28px; }
-body.is-mobile #hud-score { font-size: 28px; }
+body.is-mobile .wave-label { font-size: 12px; }
+body.is-mobile .wave-label b { font-size: 26px; }
+body.is-mobile #hud-score { font-size: 26px; }
 body.is-mobile .threats-label { font-size: 8px; }
 
-body.is-mobile .hud-tc { top: 82px; width: min(320px, 64vw); }
-body.is-mobile #banner-title { font-size: 24px; }
+body.is-mobile .hud-tc { top: 76px; width: min(300px, 60vw); z-index: 8; }
+body.is-mobile #banner-title { font-size: 22px; }
 body.is-mobile #boss-bar { padding: 6px 10px; }
-body.is-mobile #boss-name { font-size: 22px; }
+body.is-mobile #boss-name { font-size: 20px; }
 
 body.is-mobile .hud-bl {
   left: max(10px, env(safe-area-inset-left));
-  bottom: max(10px, env(safe-area-inset-bottom));
+  bottom: max(14px, env(safe-area-inset-bottom));
   gap: 8px;
 }
 body.is-mobile .nova-badge { display: none; }
-body.is-mobile .vitals-stack { width: 132px; gap: 4px; }
-body.is-mobile .bar-row { grid-template-columns: 36px 1fr 26px; font-size: 8px; gap: 4px; }
+body.is-mobile .vitals-stack { width: 128px; gap: 4px; }
+body.is-mobile .bar-row { grid-template-columns: 36px 1fr 24px; font-size: 8px; gap: 4px; }
 body.is-mobile .bar { height: 7px; }
 
+/* Bottom-center easy thumb Weapon Bar + compact ammo badge top-right of bar */
 body.is-mobile .hud-br {
-  right: max(10px, env(safe-area-inset-right));
-  bottom: max(10px, env(safe-area-inset-bottom));
-  gap: 5px;
+  left: 50%; right: auto; transform: translateX(-50%);
+  bottom: max(8px, env(safe-area-inset-bottom));
+  align-items: center;
+  gap: 4px;
+  pointer-events: auto;
+  z-index: 16;
 }
-body.is-mobile .weapon-readout { padding: 5px 9px; min-width: 158px; }
-body.is-mobile #hud-w-name { font-size: 14px; }
-body.is-mobile #hud-ammo { font-size: 32px; }
-body.is-mobile #hud-reserve { font-size: 15px; }
-body.is-mobile .ball-bar { gap: 3px; margin-top: 4px; pointer-events: auto; }
-body.is-mobile .ball-chip { padding: 4px 5px; font-size: 8px; cursor: pointer; }
-body.is-mobile .slot-strip { gap: 4px; pointer-events: auto; }
-body.is-mobile .w-slot { padding: 7px 9px; font-size: 10px; cursor: pointer; }
-body.is-mobile #toast-stack { bottom: 96px; }
+body.is-mobile .weapon-readout {
+  padding: 3px 10px; min-width: 0;
+  display: flex; align-items: center; gap: 10px;
+  border-right: 0; border-bottom: 2px solid var(--crimson);
+  background: rgba(14, 5, 8, 0.85);
+  pointer-events: auto; touch-action: manipulation;
+  text-align: left;
+}
+body.is-mobile .weapon-meta { display: none; }
+body.is-mobile .ammo-line { gap: 4px; align-items: baseline; }
+body.is-mobile #hud-ammo { font-size: 24px; }
+body.is-mobile #hud-reserve { font-size: 12px; }
+body.is-mobile .ball-bar { margin-top: 0; gap: 3px; pointer-events: auto; }
+body.is-mobile .ball-chip {
+  padding: 5px 7px; font-size: 9px;
+  cursor: pointer; touch-action: manipulation;
+  pointer-events: auto;
+}
+body.is-mobile .slot-strip {
+  gap: 6px; pointer-events: auto;
+  position: relative; z-index: 18;
+}
+body.is-mobile .w-slot {
+  padding: 9px 14px; font-size: 12px;
+  cursor: pointer; touch-action: manipulation;
+  pointer-events: auto;
+  border-width: 1.5px;
+  background: rgba(14, 5, 8, 0.88);
+  transform: none;
+  border-radius: 4px;
+}
+body.is-mobile .w-slot em { display: none; }
+body.is-mobile .w-slot.active {
+  border-color: var(--gold);
+  background: linear-gradient(180deg, rgba(160, 20, 38, 0.94), rgba(68, 10, 18, 0.94));
+  color: #fff;
+  box-shadow: 0 0 14px rgba(255, 31, 61, 0.55);
+}
+body.is-mobile #toast-stack { bottom: 112px; }
 body.is-mobile .toast { font-size: 16px; padding: 4px 12px; }
 body.is-mobile #interact-prompt { display: none !important; }
 

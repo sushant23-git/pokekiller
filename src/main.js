@@ -49,7 +49,11 @@ class Game {
       onAdsToggle: (ads) => { this.rmbDown = ads; },
       onJump: () => { if (this.mode === 'playing') this.player.requestJump(); },
       onDash: () => { if (this.mode === 'playing') this.player.requestDash(); },
-      onReload: () => { if (this.mode === 'playing') this.weapons.startReload(this.audio); },
+      onReload: () => {
+        if (this.mode !== 'playing') return;
+        const started = this.weapons.startReload(this.audio);
+        if (started) this.hud.toast('RELOADING...');
+      },
       onNova: () => {
         if (this.mode !== 'playing') return;
         const res = this.weapons.useNova(this.player, this.creatures, this.particles, this.audio);
@@ -258,31 +262,75 @@ class Game {
       }
     });
 
-    // Make HUD weapon slots, ball chips, and top pills tappable/clickable on mobile & desktop!
-    document.querySelectorAll('.w-slot').forEach((el) => {
+    // Make HUD weapon slots, ball chips, ammo readout, and top pills tappable/clickable on mobile & desktop!
+    const bindWeaponPick = (el) => {
+      let lastTap = 0;
       const pick = (e) => {
+        const now = performance.now();
+        if (now - lastTap < 120) return;
+        lastTap = now;
         e.stopPropagation();
         if (this.mode !== 'playing') return;
-        this.weapons.selectWeapon(Number(el.dataset.slot));
+        const idx = Number(el.dataset.slot);
+        this.weapons.selectWeapon(idx);
+        // Immediate visual feedback on mobile tap
+        document.querySelectorAll('.w-slot').forEach((s) => s.classList.toggle('active', Number(s.dataset.slot) === idx));
+        const w = WEAPONS[idx];
+        if (w) this.hud.toast(w.name);
       };
       el.addEventListener('click', pick);
       el.addEventListener('touchstart', (e) => { e.preventDefault(); pick(e); }, { passive: false });
-    });
+    };
+    document.querySelectorAll('.w-slot').forEach(bindWeaponPick);
+
     document.querySelectorAll('.ball-chip').forEach((el) => {
+      let lastTap = 0;
       const pick = (e) => {
+        const now = performance.now();
+        if (now - lastTap < 120) return;
+        lastTap = now;
         e.stopPropagation();
         if (this.mode !== 'playing') return;
         this.weapons.selectBall(el.dataset.ball);
+        document.querySelectorAll('.ball-chip').forEach((b) => b.classList.toggle('active', b.dataset.ball === el.dataset.ball));
         this.hud.toast(`ORB: ${el.dataset.ball.toUpperCase()}`);
       };
       el.addEventListener('click', pick);
       el.addEventListener('touchstart', (e) => { e.preventDefault(); pick(e); }, { passive: false });
     });
-    $('#pill-dex')?.addEventListener('click', () => {
+
+    // Tapping ammo box on mobile also triggers reload!
+    const ammoBox = document.querySelector('.weapon-readout');
+    if (ammoBox) {
+      ammoBox.addEventListener('touchstart', (e) => {
+        if (e.target.closest('.ball-chip')) return;
+        if (this.mode !== 'playing') return;
+        e.preventDefault();
+        e.stopPropagation();
+        const started = this.weapons.startReload(this.audio);
+        if (started) this.hud.toast('RELOADING...');
+      }, { passive: false });
+    }
+
+    const bindPill = (sel, fn) => {
+      const el = $(sel);
+      if (!el) return;
+      let lastTap = 0;
+      const run = (e) => {
+        const now = performance.now();
+        if (now - lastTap < 180) return;
+        lastTap = now;
+        e.stopPropagation();
+        fn();
+      };
+      el.addEventListener('click', run);
+      el.addEventListener('touchstart', (e) => { e.preventDefault(); run(e); }, { passive: false });
+    };
+    bindPill('#pill-dex', () => {
       if (this.mode === 'dex') this._closeDex();
       else this._openDex();
     });
-    $('#pill-mute')?.addEventListener('click', () => {
+    bindPill('#pill-mute', () => {
       this.audio.setMute(!this.audio.muted);
       this.hud.toast(this.audio.muted ? 'AUDIO MUTED' : 'AUDIO ACTIVE');
     });
