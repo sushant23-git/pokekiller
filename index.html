@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#070406" />
   <title>POKEKILLER — First-Person WebGPU Arena Shooter</title>
   <meta name="description" content="POKEKILLER is a fast, gritty first-person WebGPU arena shooter featuring full-color 3D models of Charizard, Lucario, Blastoise, and Venusaur across five interconnected biomes." />
@@ -39,6 +41,7 @@
           <span class="mini-pill">TARGETS <b id="hud-dex">0/4</b></span>
           <button type="button" class="mini-pill hud-btn" id="pill-dex">[P] DOSSIER</button>
           <button type="button" class="mini-pill hud-btn" id="pill-mute">[M] <span id="hud-audio">SFX</span></button>
+          <button type="button" class="mini-pill hud-btn mobile-only" id="t-fs">FULL</button>
           <button type="button" class="mini-pill hud-btn mobile-only" id="t-pause">II PAUSE</button>
         </div>
       </div>

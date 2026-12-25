@@ -39,7 +39,48 @@ export class TouchControls {
 
     this._syncMode();
     window.addEventListener('resize', () => this._syncMode());
+    document.addEventListener('fullscreenchange', () => this._syncFullscreenBtn());
+    document.addEventListener('webkitfullscreenchange', () => this._syncFullscreenBtn());
     this._bindEvents();
+  }
+
+  _syncFullscreenBtn() {
+    const el = document.querySelector('#t-fs');
+    if (!el) return;
+    const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    el.textContent = isFs ? 'EXIT FS' : 'FULL';
+  }
+
+  async enterFullscreen() {
+    if (!this.enabled) return false;
+    const root = document.documentElement;
+    if (document.fullscreenElement || document.webkitFullscreenElement) return true;
+    try {
+      if (root.requestFullscreen) {
+        await root.requestFullscreen({ navigationUI: 'hide' });
+      } else if (root.webkitRequestFullscreen) {
+        root.webkitRequestFullscreen();
+      }
+      // Lock landscape orientation when supported (Android Chrome/Edge)
+      try { await screen.orientation?.lock?.('landscape'); } catch {}
+      this._syncFullscreenBtn();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async toggleFullscreen() {
+    if (document.fullscreenElement || document.webkitFullscreenElement) {
+      try {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      } catch {}
+      try { screen.orientation?.unlock?.(); } catch {}
+      this._syncFullscreenBtn();
+    } else {
+      await this.enterFullscreen();
+    }
   }
 
   _syncMode() {
@@ -221,6 +262,7 @@ export class TouchControls {
     bindTap('#t-nova', () => this.cb?.onNova?.());
     bindTap('#t-use', () => this.cb?.onUse?.());
     bindTap('#t-pause', () => this.cb?.onPause?.());
+    bindTap('#t-fs', () => this.toggleFullscreen());
     bindTap('#rotate-dismiss', () => {
       document.querySelector('#rotate-hint')?.classList.add('dismissed');
     });

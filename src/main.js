@@ -140,6 +140,9 @@ class Game {
 
   _bindEvents() {
     window.addEventListener('resize', () => this.renderer.resize());
+    const onFsChange = () => setTimeout(() => this.renderer.resize(), 80);
+    document.addEventListener('fullscreenchange', onFsChange);
+    document.addEventListener('webkitfullscreenchange', onFsChange);
 
     document.querySelectorAll('.map-card').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -335,13 +338,20 @@ class Game {
     this.hud.showPause(true);
   }
   _resume() {
+    if (this.touch.enabled) this.touch.enterFullscreen();
     this.hud.showPause(false);
     this.mode = 'playing';
-    this.canvas.requestPointerLock?.();
+    if (!this.touch.enabled) {
+      try {
+        const pl = this.canvas.requestPointerLock?.();
+        if (pl && typeof pl.catch === 'function') pl.catch(() => {});
+      } catch {}
+    }
   }
 
   startGame() {
     this.audio.unlock();
+    if (this.touch.enabled) this.touch.enterFullscreen();
     const spawnPos = this.mapId === 'jaegerdark' ? [0, 0, 19] : [0, 0, 14];
     this.player.reset(spawnPos, 0);
     this.weapons.reset();

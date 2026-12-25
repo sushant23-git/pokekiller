@@ -1,0 +1,10 @@
+{
+  "name": "POKEKILLER",
+  "short_name": "POKEKILLER",
+  "description": "First-person WebGPU arena shooter featuring Charizard, Lucario, Blastoise, and Venusaur.",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#070406",
+  "theme_color": "#070406"
+}
